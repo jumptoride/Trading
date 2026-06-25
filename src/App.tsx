@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchSymbols, type SymbolInfo } from './api/binance';
+import { fetchSymbols, type SymbolInfo } from './api/marketData';
 import { CandleChart } from './components/CandleChart';
 import { MultiTimeframeStrip } from './components/MultiTimeframeStrip';
 import { SignalPanel } from './components/SignalPanel';
@@ -18,7 +18,7 @@ const STATUS_LABEL_KM: Record<string, string> = {
 
 export default function App() {
   const [symbols, setSymbols] = useState<SymbolInfo[]>([]);
-  const [symbol, setSymbol] = useState('BTCUSDT');
+  const [symbol, setSymbol] = useState('XAUUSD');
   const [timeframe, setTimeframe] = useState<Timeframe>('15m');
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export default function App() {
       </main>
 
       <footer className="app__footer">
-        ទិន្នន័យពីផ្ទាល់ពី Binance WebSocket — សញ្ញានេះគ្រាន់តែជាការវិភាគបច្ចេកទេស មិនមែនជាដំបូន្មានវិនិយោគទេ។
+        ទិន្នន័យពីផ្ទាល់តាមរយៈ Server — សញ្ញានេះគ្រាន់តែជាការវិភាគបច្ចេកទេស មិនមែនជាដំបូន្មានវិនិយោគទេ។
       </footer>
     </div>
   );

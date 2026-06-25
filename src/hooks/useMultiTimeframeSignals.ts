@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchKlines } from '../api/binance';
+import { fetchKlines } from '../api/marketData';
 import { computeSignal } from '../signals/signalEngine';
 import { TIMEFRAMES, type SignalResult, type Timeframe } from '../types';
 

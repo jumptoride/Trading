@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchKlines, WS_BASE } from '../api/binance';
+import { fetchKlines, wsUrl } from '../api/marketData';
 import type { Candle, Timeframe } from '../types';
 
 export type ConnectionStatus = 'connecting' | 'live' | 'reconnecting' | 'error';
@@ -11,9 +11,10 @@ interface KlineStreamState {
 }
 
 /**
- * Loads recent history via REST, then keeps candles in sync with Binance's
- * kline websocket stream so the last (open) candle updates tick-by-tick —
- * the chart never lags behind the live market.
+ * Loads recent history via REST, then keeps candles in sync with our
+ * backend's WebSocket relay (which itself polls the upstream market data
+ * provider), so the chart stays close to live without the browser hitting
+ * the upstream provider directly.
  */
 export function useKlineStream(symbol: string, interval: Timeframe): KlineStreamState {
   const [candles, setCandles] = useState<Candle[]>([]);
@@ -32,8 +33,7 @@ export function useKlineStream(symbol: string, interval: Timeframe): KlineStream
 
     const connect = () => {
       if (cancelledRef.current) return;
-      const stream = `${symbol.toLowerCase()}@kline_${interval}`;
-      socket = new WebSocket(`${WS_BASE}/${stream}`);
+      socket = new WebSocket(wsUrl(symbol, interval));
       wsRef.current = socket;
 
       socket.onopen = () => {
@@ -45,18 +45,23 @@ export function useKlineStream(symbol: string, interval: Timeframe): KlineStream
         if (cancelledRef.current) return;
         try {
           const msg = JSON.parse(event.data);
-          const k = msg.k;
+          if (msg.error) {
+            setStatus('error');
+            return;
+          }
+          const k = msg.candle;
           if (!k) return;
-          setLatencyMs(Date.now() - msg.E);
+          setLatencyMs(Date.now() - msg.serverTime);
           const updated: Candle = {
-            time: Math.floor(k.t / 1000),
-            open: parseFloat(k.o),
-            high: parseFloat(k.h),
-            low: parseFloat(k.l),
-            close: parseFloat(k.c),
-            volume: parseFloat(k.v),
-            closed: k.x,
+            time: k.time,
+            open: k.open,
+            high: k.high,
+            low: k.low,
+            close: k.close,
+            volume: k.volume,
+            closed: k.closed,
           };
+          setStatus('live');
           setCandles((prev) => {
             if (prev.length === 0) return [updated];
             const last = prev[prev.length - 1];
